@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
+import { productApi, Product } from '@/services/api';
 
-// Updated data structure based on the new requirements
-const categories = [
+// Base bestseller categories structure
+const baseCategories = [
+
+
   {
     id: 1,
     name: 'SPORTS NUTRITION',
@@ -169,6 +172,48 @@ const MegaMenu: React.FC<MegaMenuProps> = ({ isMobile = false, onClose }) => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [expandedSubcategories, setExpandedSubcategories] = useState<Set<string>>(new Set());
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const [categories, setCategories] = useState(baseCategories);
+
+  // Load bestseller products from API
+  useEffect(() => {
+    const loadBestsellers = async () => {
+      try {
+        const response = await productApi.getProducts({ limit: 100 });
+        if (response.success) {
+          // Filter bestseller products (featured, trending, or high rating)
+          const bestsellerProducts = response.data.filter(product => 
+            product.featured || product.trending || (product.rating && product.rating >= 4.5)
+          );
+          
+          // Update categories with bestseller products
+          const updatedCategories = baseCategories.map(category => {
+            const categoryProducts = bestsellerProducts.filter(p => p.categorySlug === category.slug);
+            
+            const updatedSubcategories = category.subcategories.map(sub => {
+              const subProducts = categoryProducts.filter(p => p.subcategorySlug === sub.slug);
+              return {
+                ...sub,
+                items: subProducts.length > 0 
+                  ? subProducts.map(p => ({ name: p.name, id: p.id, slug: p.id }))
+                  : sub.items // Keep existing items if no API products
+              };
+            });
+            
+            return {
+              ...category,
+              subcategories: updatedSubcategories
+            };
+          });
+          
+          setCategories(updatedCategories);
+        }
+      } catch (error) {
+        console.error('Failed to load bestsellers:', error);
+      }
+    };
+
+    loadBestsellers();
+  }, []);
 
   const handleLinkClick = () => {
     if (onClose) {
@@ -262,16 +307,25 @@ const MegaMenu: React.FC<MegaMenuProps> = ({ isMobile = false, onClose }) => {
                       {/* Items List */}
                       {isSubExpanded && sub.items && sub.items.length > 0 && (
                         <div className="ml-4 space-y-2 mb-4">
-                          {sub.items.map((item, index) => (
+                          {sub.items.slice(0, 10).map((item, index) => (
                             <Link
-                              key={`${sub.slug}-${index}-${item}`}
-                              to={`/product/${item.toLowerCase().replace(/\s+/g, '-')}`}
-                              className="block text-xs text-gray-500 hover:text-[#F9AD45] py-0.5 transition-colors leading-relaxed"
+                              key={`${sub.slug}-${index}-${typeof item === 'object' ? item.id : item}`}
+                              to={typeof item === 'object' ? `/product/${item.id}` : `/product/${item.toLowerCase().replace(/\s+/g, '-')}`}
+                              className="block text-xs text-gray-500 hover:text-[#F9AD45] py-1 transition-colors leading-tight"
                               onClick={handleLinkClick}
                             >
-                              {item}
+                              {typeof item === 'object' ? item.name : item}
                             </Link>
                           ))}
+                          {sub.items.length > 10 && (
+                            <Link
+                              to={`/category/${activeCategory.slug}/${sub.slug}`}
+                              className="block text-xs text-[#F9AD45] hover:text-orange-600 font-medium mt-2 py-1 transition-colors"
+                              onClick={handleLinkClick}
+                            >
+                              + {sub.items.length - 10} more options
+                            </Link>
+                          )}
                         </div>
                       )}
                     </div>
@@ -289,7 +343,7 @@ const MegaMenu: React.FC<MegaMenuProps> = ({ isMobile = false, onClose }) => {
   const activeCategory = categories.find(cat => cat.slug === hoveredCategory) || categories[0];
   
   return (
-    <div className="w-full max-w-[1200px] bg-white border border-gray-200 shadow-xl rounded-b-lg font-montserrat flex max-h-[70vh] overflow-hidden">
+    <div className="w-full max-w-[1400px] bg-white border border-gray-200 shadow-xl rounded-b-lg font-montserrat flex max-h-[70vh] overflow-hidden">
       {/* Left Sidebar - Categories */}
       <div className="w-60 bg-gray-50 border-r border-gray-200">
         {categories.map((category) => (
@@ -321,7 +375,7 @@ const MegaMenu: React.FC<MegaMenuProps> = ({ isMobile = false, onClose }) => {
             <h3 className="text-xl font-semibold text-gray-800 mb-4 border-b border-gray-200 pb-2">
               {activeCategory.name}
             </h3>
-            <div className="grid grid-cols-4 gap-6">
+            <div className="grid grid-cols-3 gap-6">
               {activeCategory.subcategories?.map((sub) => (
                 <div key={sub.slug} className="space-y-2">
                   <Link
@@ -333,16 +387,26 @@ const MegaMenu: React.FC<MegaMenuProps> = ({ isMobile = false, onClose }) => {
                   </Link>
                   {sub.items && (
                     <div className="space-y-1">
-                      {sub.items.map((item) => (
+                      {sub.items.slice(0, 15).map((item) => (
                         <Link
-                          key={item}
-                          to={`/product/${item.toLowerCase().replace(/\s+/g, '-')}`}
-                          className="block text-sm text-gray-600 hover:text-[#F9AD45] py-0.5 transition-colors"
+                          key={typeof item === 'object' ? item.id : item}
+                          to={typeof item === 'object' ? `/product/${item.id}` : `/category/${activeCategory.slug}/${sub.slug}`}
+                          className="block text-sm text-gray-600 hover:text-[#F9AD45] py-0.5 transition-colors leading-tight truncate"
                           onClick={handleLinkClick}
+                          title={typeof item === 'object' ? item.name : item}
                         >
-                          {item}
+                          {typeof item === 'object' ? item.name : item}
                         </Link>
                       ))}
+                      {sub.items.length > 15 && (
+                        <Link
+                          to={`/category/${activeCategory.slug}/${sub.slug}`}
+                          className="block text-sm text-[#F9AD45] hover:text-orange-600 font-medium mt-1 py-0.5 transition-colors"
+                          onClick={handleLinkClick}
+                        >
+                          + {sub.items.length - 15} more
+                        </Link>
+                      )}
                     </div>
                   )}
                 </div>

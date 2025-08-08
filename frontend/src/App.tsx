@@ -29,7 +29,11 @@ import ShippingReturns from "./pages/ShippingReturns";
 import FAQs from "./pages/FAQs";
 import Disclaimer from "./pages/Disclaimer";
 import StoreLocator from "./pages/StoreLocator";
+import BrandsPage from "./pages/BrandsPage";
+import BrandPage from "./pages/BrandPage";
 import NotFound from "./pages/NotFound";
+import ApiProducts from "./pages/ApiProducts";
+import TestApi from "./pages/TestApi";
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -66,6 +70,10 @@ const App = () => (
                   <Route path="/faqs" element={<FAQs />} />
                   <Route path="/disclaimer" element={<Disclaimer />} />
                   <Route path="/store-locator" element={<StoreLocator />} />
+                  <Route path="/brands" element={<BrandsPage />} />
+                  <Route path="/brand/:brandSlug" element={<BrandPage />} />
+                  <Route path="/api-products" element={<ApiProducts />} />
+                  <Route path="/test-api" element={<TestApi />} />
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>

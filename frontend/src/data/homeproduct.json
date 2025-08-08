@@ -31,6 +31,26 @@
             "BCAAs",
             "Carb Blends"
           ]
+        },
+        {
+          "name": "Fat Burners",
+          "slug": "fat-burners",
+          "items": [
+            "Thermogenic Fat Burners",
+            "L-Carnitine",
+            "CLA",
+            "Green Tea Extract"
+          ]
+        },
+        {
+          "name": "Amino Acids",
+          "slug": "amino-acids",
+          "items": [
+            "Essential Amino Acids",
+            "Glutamine",
+            "Arginine",
+            "Taurine"
+          ]
         }
       ]
     },
@@ -675,6 +695,204 @@
         "calories": 0
       },
       "ingredients": ["Biotin", "Keratin", "Collagen", "Vitamin E"]
+    },
+    {
+      "id": 19,
+      "name": "AVVATAR Whey Protein Concentrate",
+      "image": "https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=400&h=400&fit=crop",
+      "rating": 4.6,
+      "reviews": 189,
+      "price": 3299,
+      "originalPrice": 3899,
+      "onSale": true,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Proteins",
+      "subcategorySlug": "proteins",
+      "brand": "AVVATAR",
+      "featured": true,
+      "trending": true,
+      "description": "Premium whey protein concentrate with 24g protein per serving. Perfect for muscle building and recovery.",
+      "nutritionInfo": {
+        "servingSize": "30g",
+        "servingsPerContainer": 33,
+        "protein": "24g",
+        "carbohydrates": "3g",
+        "fat": "1.5g",
+        "calories": 120
+      },
+      "ingredients": ["Whey Protein Concentrate", "Natural Flavors", "Lecithin", "Stevia"]
+    },
+    {
+      "id": 20,
+      "name": "AVVATAR Mass Gainer",
+      "image": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop",
+      "rating": 4.4,
+      "reviews": 156,
+      "price": 4599,
+      "originalPrice": 5299,
+      "onSale": true,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Gainers",
+      "subcategorySlug": "gainers",
+      "brand": "AVVATAR",
+      "featured": true,
+      "trending": false,
+      "description": "High-calorie mass gainer with 50g protein and complex carbs for serious muscle building.",
+      "nutritionInfo": {
+        "servingSize": "150g",
+        "servingsPerContainer": 16,
+        "protein": "50g",
+        "carbohydrates": "90g",
+        "fat": "6g",
+        "calories": 620
+      },
+      "ingredients": ["Whey Protein", "Maltodextrin", "Oat Flour", "Natural Flavors"]
+    },
+    {
+      "id": 21,
+      "name": "AVVATAR Pre-Workout Ignite",
+      "image": "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=400&h=400&fit=crop",
+      "rating": 4.7,
+      "reviews": 234,
+      "price": 2899,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Pre/Post Workout",
+      "subcategorySlug": "pre-post-workout",
+      "brand": "AVVATAR",
+      "featured": false,
+      "trending": true,
+      "description": "Explosive pre-workout formula with caffeine, citrulline, and beta-alanine for maximum performance.",
+      "nutritionInfo": {
+        "servingSize": "12g",
+        "servingsPerContainer": 25,
+        "caffeine": "250mg",
+        "citrulline": "6g",
+        "betaAlanine": "3g",
+        "calories": 10
+      },
+      "ingredients": ["Citrulline Malate", "Beta-Alanine", "Caffeine", "Taurine", "Natural Flavors"]
+    },
+    {
+      "id": 22,
+      "name": "AVVATAR BCAA Energy",
+      "image": "https://images.unsplash.com/photo-1544966503-7cc5ac882d5f?w=400&h=400&fit=crop",
+      "rating": 4.5,
+      "reviews": 178,
+      "price": 2499,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Pre/Post Workout",
+      "subcategorySlug": "pre-post-workout",
+      "brand": "AVVATAR",
+      "featured": false,
+      "trending": false,
+      "description": "Essential amino acids with natural caffeine for intra-workout energy and recovery support.",
+      "nutritionInfo": {
+        "servingSize": "10g",
+        "servingsPerContainer": 30,
+        "leucine": "2.5g",
+        "isoleucine": "1.25g",
+        "valine": "1.25g",
+        "caffeine": "100mg",
+        "calories": 5
+      },
+      "ingredients": ["L-Leucine", "L-Isoleucine", "L-Valine", "Natural Caffeine", "Natural Flavors"]
+    },
+    {
+      "id": 23,
+      "name": "AVVATAR Creatine Monohydrate",
+      "image": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=400&h=400&fit=crop",
+      "rating": 4.8,
+      "reviews": 267,
+      "price": 1999,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Pre/Post Workout",
+      "subcategorySlug": "pre-post-workout",
+      "brand": "AVVATAR",
+      "featured": true,
+      "trending": true,
+      "description": "Pure micronized creatine monohydrate for increased strength, power, and muscle volume.",
+      "nutritionInfo": {
+        "servingSize": "5g",
+        "servingsPerContainer": 60,
+        "creatineMonohydrate": "5g",
+        "calories": 0
+      },
+      "ingredients": ["Creatine Monohydrate (Micronized)"]
+    },
+    {
+      "id": 24,
+      "name": "Thermogenic Fat Burner Extreme",
+      "image": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop",
+      "rating": 4.3,
+      "reviews": 189,
+      "price": 3299,
+      "originalPrice": 3999,
+      "onSale": true,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Fat Burners",
+      "subcategorySlug": "fat-burners",
+      "brand": "BurnMax",
+      "featured": true,
+      "trending": false,
+      "description": "Advanced thermogenic formula with green tea extract and caffeine for maximum fat burning.",
+      "ingredients": ["Green Tea Extract", "Caffeine", "L-Carnitine", "Garcinia Cambogia"]
+    },
+    {
+      "id": 25,
+      "name": "L-Carnitine Liquid Formula",
+      "image": "https://images.unsplash.com/photo-1544966503-7cc5ac882d5f?w=400&h=400&fit=crop",
+      "rating": 4.5,
+      "reviews": 156,
+      "price": 2199,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Fat Burners",
+      "subcategorySlug": "fat-burners",
+      "brand": "LeanMax",
+      "featured": false,
+      "trending": true,
+      "description": "Pure L-Carnitine liquid for enhanced fat metabolism and energy production during workouts.",
+      "ingredients": ["L-Carnitine", "Natural Flavors", "Citric Acid"]
+    },
+    {
+      "id": 26,
+      "name": "Essential Amino Acids Complex",
+      "image": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=400&h=400&fit=crop",
+      "rating": 4.6,
+      "reviews": 234,
+      "price": 2799,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Amino Acids",
+      "subcategorySlug": "amino-acids",
+      "brand": "AminoMax",
+      "featured": true,
+      "trending": true,
+      "description": "Complete essential amino acid blend for muscle protein synthesis and recovery.",
+      "ingredients": ["Essential Amino Acids", "Natural Flavors", "Stevia"]
+    },
+    {
+      "id": 27,
+      "name": "Pure Glutamine Powder",
+      "image": "https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=400&h=400&fit=crop",
+      "rating": 4.4,
+      "reviews": 178,
+      "price": 1899,
+      "category": "SPORTS NUTRITION",
+      "categorySlug": "sports-nutrition",
+      "subcategory": "Amino Acids",
+      "subcategorySlug": "amino-acids",
+      "brand": "RecoverMax",
+      "featured": false,
+      "trending": false,
+      "description": "Pure L-Glutamine powder for muscle recovery and immune system support.",
+      "ingredients": ["L-Glutamine"]
     }
   ]
 }

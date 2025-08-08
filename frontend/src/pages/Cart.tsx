@@ -175,14 +175,14 @@ const Cart: React.FC = () => {
 
                           {/* Price and Remove */}
                           <div className="flex items-center space-x-2">
-                            <span className="font-bold text-sm text-[#F9A245]">
+                            <span className="font-bold text-sm text-black">
                               ₹{(item.price * item.quantity).toLocaleString()}
                             </span>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => removeFromCart(item.id)}
-                              className="text-red-500 hover:text-red-700 hover:bg-red-50 h-7 w-7 p-0"
+                              className="text-[#F9A245] hover:text-[#e8913d] hover:bg-orange-50 h-7 w-7 p-0"
                             >
                               <Trash2 className="h-3 w-3" />
                             </Button>
@@ -201,7 +201,7 @@ const Cart: React.FC = () => {
             <Button
               variant="outline"
               onClick={clearCart}
-              className="text-destructive hover:text-destructive"
+              className="text-[#F9A245] hover:text-[#e8913d]"
             >
               <Trash2 className="h-4 w-4 mr-2" />
               Clear Cart
@@ -237,7 +237,7 @@ const Cart: React.FC = () => {
                       </div>
                       <button
                         onClick={removePromo}
-                        className="text-red-600 hover:text-red-800 text-sm font-medium"
+                        className="text-[#F9A245] hover:text-[#e8913d] text-sm font-medium"
                       >
                         Remove
                       </button>
@@ -262,7 +262,7 @@ const Cart: React.FC = () => {
                       </Button>
                     </div>
                     {promoError && (
-                      <p className="text-xs text-red-600 mt-2">{promoError}</p>
+                      <p className="text-xs text-[#F9A245] mt-2">{promoError}</p>
                     )}
                     <div className="mt-3 text-xs text-gray-600">
                       <p className="font-medium mb-1">Available codes:</p>
@@ -281,19 +281,19 @@ const Cart: React.FC = () => {
                   <span className="text-gray-600">
                     Subtotal ({state.itemCount} items)
                   </span>
-                  <span className="font-medium">₹{subtotalINR.toLocaleString()}</span>
+                  <span className="font-medium text-black">₹{subtotalINR.toLocaleString()}</span>
                 </div>
 
                 {appliedPromo && (
                   <div className="flex justify-between text-green-600">
                     <span>Discount ({appliedPromo.discount}% off)</span>
-                    <span>-₹{discountAmount.toLocaleString()}</span>
+                    <span className="text-black">-₹{discountAmount.toLocaleString()}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between">
                   <span className="text-gray-600">Shipping</span>
-                  <span className="font-medium">
+                  <span className="font-medium text-black">
                     {shippingCostINR === 0 ? (
                       <span className="text-green-600 font-medium">FREE</span>
                     ) : (
@@ -313,7 +313,7 @@ const Cart: React.FC = () => {
 
                 <div className="flex justify-between">
                   <span className="font-semibold text-lg">Total</span>
-                  <span className="font-bold text-xl text-[#F9A245]">
+                  <span className="font-bold text-xl text-black">
                     ₹{finalTotalINR.toLocaleString()}
                   </span>
                 </div>

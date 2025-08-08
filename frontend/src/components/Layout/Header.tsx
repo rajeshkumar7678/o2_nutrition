@@ -10,12 +10,13 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import MegaMenu from "./MegaMenu";
 import BestsellerMegaMenu from "@/data/bestseller_mega";
-import BrandsMegaMenu from "@/data/brands_mega";
+import BrandsMegaMenu from "./BrandsMegaMenu";
+
 import logoImage from "@/assets/lgo.png";
-import brands from "@/data/brands";
-import productData from "@/data/homeproduct.json";
+import { productApi, Product, searchApi, SearchSuggestion } from "@/services/api";
 
 // Custom SVG Icons - All in gray color
 const StarIcon = ({ className = "w-4 h-4 text-gray-500" }) => (
@@ -120,10 +121,12 @@ const RocketIcon = ({ className = "w-4 h-4 text-gray-500" }) => (
 
 const Header: React.FC = () => {
   const { state } = useCart();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [searchSuggestions, setSearchSuggestions] = useState<SearchSuggestion[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState("Mumbai");
@@ -131,19 +134,23 @@ const Header: React.FC = () => {
   const [desktopBestsellerMenuOpen, setDesktopBestsellerMenuOpen] =
     useState(false);
   const [desktopBrandsMenuOpen, setDesktopBrandsMenuOpen] = useState(false);
+
   const [desktopSupportMenuOpen, setDesktopSupportMenuOpen] = useState(false);
-  
+
   // Mobile menu states
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMegaMenuOpen, setMobileMegaMenuOpen] = useState(false);
-  const [mobileBestsellerMenuOpen, setMobileBestsellerMenuOpen] = useState(false);
+  const [mobileBestsellerMenuOpen, setMobileBestsellerMenuOpen] =
+    useState(false);
   const [mobileBrandsMenuOpen, setMobileBrandsMenuOpen] = useState(false);
+
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  
+
   // Refs for hover delay timeouts
   const megaMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const bestsellerMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const brandsMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const supportMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Hover delay functions for mega menus
@@ -199,46 +206,81 @@ const Header: React.FC = () => {
     }, 150);
   };
 
-  // Extract products from JSON data
-  const products = productData.products || [];
+  // State for products from API
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
-  // Search functionality
-  const performSearch = useCallback(() => {
-    if (!searchQuery.trim() || searchQuery.trim().length < 3) {
+  // Load products from API
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        const response = await productApi.getProducts({ limit: 100 });
+        if (response.success) {
+          setProducts(response.data);
+        }
+      } catch (error) {
+        console.error('Failed to load products:', error);
+        // Fallback to empty array for search
+        setProducts([]);
+      } finally {
+        setProductsLoaded(true);
+      }
+    };
+
+    loadProducts();
+  }, []);
+
+  // Search functionality using API with suggestions
+  const performSearch = useCallback(async () => {
+    if (!searchQuery.trim()) {
       setSearchResults([]);
+      setSearchSuggestions([]);
+      setShowSearchResults(false);
+      return;
+    }
+
+    if (searchQuery.trim().length < 2) {
+      setSearchResults([]);
+      setSearchSuggestions([]);
       setShowSearchResults(false);
       return;
     }
 
     setIsSearching(true);
 
-    setTimeout(() => {
-      const query = searchQuery.toLowerCase().trim();
+    try {
+      // Get both search suggestions and product results
+      const [suggestionsRes, productsRes] = await Promise.all([
+        searchApi.getSearchSuggestions(searchQuery.trim()),
+        searchQuery.trim().length >= 3 ? productApi.searchProducts(searchQuery.trim(), 8) : Promise.resolve({ success: true, data: [] })
+      ]);
 
-      const filteredProducts = products.filter(
-        (product) =>
-          product.name.toLowerCase().includes(query) ||
-          product.description?.toLowerCase().includes(query) ||
-          product.category?.toLowerCase().includes(query) ||
-          product.subcategory?.toLowerCase().includes(query) ||
-          product.brand?.toLowerCase().includes(query) ||
-          product.ingredients?.some((ingredient) =>
-            ingredient.toLowerCase().includes(query)
-          )
-      );
+      if (suggestionsRes.success) {
+        setSearchSuggestions(suggestionsRes.data);
+      }
 
-      setSearchResults(filteredProducts);
+      if (productsRes.success) {
+        setSearchResults(productsRes.data);
+      }
+
       setShowSearchResults(true);
+    } catch (error) {
+      console.error('Search failed:', error);
+      setSearchResults([]);
+      setSearchSuggestions([]);
+      setShowSearchResults(true);
+    } finally {
       setIsSearching(false);
-    }, 300);
-  }, [searchQuery, products]);
+    }
+  }, [searchQuery]);
 
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
-    if (e.target.value.trim().length >= 3) {
+    if (e.target.value.trim().length >= 2) {
       performSearch();
     } else {
       setSearchResults([]);
+      setSearchSuggestions([]);
       setShowSearchResults(false);
     }
   };
@@ -246,6 +288,7 @@ const Header: React.FC = () => {
   const clearSearch = () => {
     setSearchQuery("");
     setSearchResults([]);
+    setSearchSuggestions([]);
     setShowSearchResults(false);
   };
 
@@ -260,7 +303,7 @@ const Header: React.FC = () => {
 
     // Small delay to ensure search is cleared before navigation
     setTimeout(() => {
-      navigate(`/product/${productSlug}`);
+      navigate(`/product/${product.id}`);
     }, 100);
   };
 
@@ -295,10 +338,9 @@ const Header: React.FC = () => {
 
     scrollTimeoutRef.current = setTimeout(() => {
       const currentScrollY = window.scrollY;
-      const scrollThreshold = 100; // Increased threshold
-      const hysteresis = 20; // Add hysteresis to prevent flickering
+      const scrollThreshold = 100;
+      const hysteresis = 20;
 
-      // Only update if scroll change is significant
       if (Math.abs(currentScrollY - lastScrollY.current) > 5) {
         const shouldHide =
           currentScrollY >
@@ -313,7 +355,7 @@ const Header: React.FC = () => {
 
         lastScrollY.current = currentScrollY;
       }
-    }, 10); // Small delay to debounce
+    }, 10);
   }, [scrollState.isScrolled]);
 
   useEffect(() => {
@@ -350,7 +392,7 @@ const Header: React.FC = () => {
   };
 
   const handleSearch = (searchValue) => {
-    if (searchValue && searchValue.trim().length >= 3) {
+    if (searchValue && searchValue.trim().length >= 2) {
       setSearchQuery(searchValue.trim());
       performSearch();
       setMobileSearchOpen(false);
@@ -413,7 +455,7 @@ const Header: React.FC = () => {
                   <div className="relative w-full search-container">
                     <input
                       type="text"
-                      placeholder="Search for products & brands... (min 3 characters)"
+                      placeholder="Search for products & brands... (min 2 characters)"
                       value={searchQuery}
                       onChange={handleSearchChange}
                       className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F9A246] focus:border-transparent text-sm bg-gray-50 font-['League_Spartan']"
@@ -447,10 +489,10 @@ const Header: React.FC = () => {
                           maxWidth: "800px",
                         }}
                       >
-                        {searchQuery.length > 0 && searchQuery.length < 3 && (
+                        {searchQuery.length > 0 && searchQuery.length < 2 && (
                           <div className="p-4 text-center bg-blue-50 border-b border-blue-200">
                             <p className="text-blue-700 text-sm">
-                              💡 Type at least 3 characters to start searching
+                              💡 Type at least 2 characters to start searching
                             </p>
                           </div>
                         )}
@@ -461,12 +503,11 @@ const Header: React.FC = () => {
                               Searching...
                             </p>
                           </div>
-                        ) : searchResults.length > 0 ? (
+                        ) : (searchSuggestions.length > 0 || searchResults.length > 0) ? (
                           <div>
                             <div className="flex items-center justify-between p-3 border-b border-gray-100">
                               <span className="text-sm font-medium text-gray-700">
-                                Found {searchResults.length} product
-                                {searchResults.length !== 1 ? "s" : ""}
+                                Search Results
                               </span>
                               <button
                                 onClick={clearSearch}
@@ -475,8 +516,51 @@ const Header: React.FC = () => {
                                 Clear
                               </button>
                             </div>
-                            <div className="max-h-80 overflow-y-auto">
-                              {searchResults.slice(0, 8).map((product) => (
+                            
+                            {/* Search Suggestions */}
+                            {searchSuggestions.length > 0 && (
+                              <div className="border-b border-gray-100">
+                                <div className="p-2">
+                                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-2">
+                                    Suggestions
+                                  </h4>
+                                  {searchSuggestions.map((suggestion, index) => (
+                                    <div
+                                      key={`${suggestion.type}-${index}`}
+                                      onClick={() => {
+                                        setSearchQuery(suggestion.value);
+                                        if (suggestion.type === 'product') {
+                                          const product = searchResults.find(p => p.name === suggestion.value);
+                                          if (product) handleProductClick(product);
+                                        } else {
+                                          setTimeout(() => performSearch(), 100);
+                                        }
+                                      }}
+                                      className="flex items-center p-2 hover:bg-gray-50 cursor-pointer rounded-md mx-1"
+                                    >
+                                      <div className="flex items-center space-x-2">
+                                        {suggestion.type === 'brand' && <TagIcon className="w-4 h-4 text-blue-500" />}
+                                        {suggestion.type === 'category' && <TargetIcon className="w-4 h-4 text-green-500" />}
+                                        {suggestion.type === 'product' && <Search className="w-4 h-4 text-orange-500" />}
+                                        <span className="text-sm text-gray-700">{suggestion.value}</span>
+                                        <span className="text-xs text-gray-400 capitalize">({suggestion.type})</span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {/* Product Results */}
+                            {searchResults.length > 0 && (
+                              <div>
+                                <div className="p-2">
+                                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-2">
+                                    Products ({searchResults.length})
+                                  </h4>
+                                </div>
+                                <div className="max-h-60 overflow-y-auto">
+                                  {searchResults.slice(0, 6).map((product) => (
                                 <div
                                   key={product.id}
                                   onClick={() => handleProductClick(product)}
@@ -500,31 +584,33 @@ const Header: React.FC = () => {
                                       {product.categorySlug?.replace(/-/g, " ")}
                                     </p>
                                     <p className="text-sm font-bold text-[#F9A246]">
-                                      ₹{product.price.toFixed(0)}
+                                      ₹{product.price.toLocaleString()}
                                     </p>
                                   </div>
                                 </div>
                               ))}
                             </div>
-                            {searchResults.length > 8 && (
-                              <div className="p-3 border-t border-gray-100 text-center">
-                                <span className="text-xs text-gray-500">
-                                  Showing 8 of {searchResults.length} results
-                                </span>
+                                {searchResults.length > 6 && (
+                                  <div className="p-3 border-t border-gray-100 text-center">
+                                    <span className="text-xs text-gray-500">
+                                      Showing 6 of {searchResults.length} results
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
-                        ) : (
+                        ) : searchQuery.length >= 2 ? (
                           <div className="p-4 text-center">
                             <Search className="mx-auto h-8 w-8 text-gray-400 mb-2" />
                             <p className="text-sm text-gray-600">
-                              No products found
+                              No results found
                             </p>
                             <p className="text-xs text-gray-500 mt-1">
                               Try different keywords
                             </p>
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -546,12 +632,30 @@ const Header: React.FC = () => {
                     </div>
                   </Link>
 
-                  <Link
-                    to="/login"
-                    className="bg-[#F9A246] text-white px-6 py-2 rounded-lg hover:bg-[#e8933a] transition-colors font-medium font-['League_Spartan']"
-                  >
-                    Login
-                  </Link>
+                  {user ? (
+                    <div className="flex items-center space-x-4">
+                      <Link
+                        to="/dashboard"
+                        className="flex items-center space-x-2 text-gray-700 hover:text-[#F9A246] transition-colors"
+                      >
+                        <User className="h-5 w-5" />
+                        <span className="font-medium">{user.firstName}</span>
+                      </Link>
+                      <button
+                        onClick={logout}
+                        className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors font-medium font-['League_Spartan']"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  ) : (
+                    <Link
+                      to="/login"
+                      className="bg-[#F9A246] text-white px-6 py-2 rounded-lg hover:bg-[#e8933a] transition-colors font-medium font-['League_Spartan']"
+                    >
+                      Login
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -574,7 +678,7 @@ const Header: React.FC = () => {
                     </button>
 
                     {desktopMegaMenuOpen && (
-                      <div 
+                      <div
                         className="absolute top-full left-0 w-auto min-w-[900px] mt-2 z-[9997] bg-white shadow-xl border border-gray-200 rounded-lg font-['League_Spartan']"
                         onMouseEnter={handleMegaMenuEnter}
                         onMouseLeave={handleMegaMenuLeave}
@@ -597,7 +701,7 @@ const Header: React.FC = () => {
                     </button>
 
                     {desktopBestsellerMenuOpen && (
-                      <div 
+                      <div
                         className="absolute top-full left-0 w-auto min-w-[900px] mt-2 z-[9997] bg-white shadow-xl border border-gray-200 rounded-lg font-['League_Spartan']"
                         onMouseEnter={handleBestsellerMenuEnter}
                         onMouseLeave={handleBestsellerMenuLeave}
@@ -614,14 +718,17 @@ const Header: React.FC = () => {
                     onMouseEnter={handleBrandsMenuEnter}
                     onMouseLeave={handleBrandsMenuLeave}
                   >
-                    <button className="flex items-center space-x-2 text-gray-700 hover:text-[#F9A246] py-2 transition-colors font-medium whitespace-nowrap">
+                    <Link
+                      to="/brands"
+                      className="flex items-center space-x-2 text-gray-700 hover:text-[#F9A246] py-2 transition-colors font-medium whitespace-nowrap"
+                    >
                       <TagIcon />
-                      <span>Brands</span>
-                    </button>
+                      <span>Shop by Brands</span>
+                    </Link>
 
                     {desktopBrandsMenuOpen && (
-                      <div 
-                        className="absolute top-full left-0 w-auto min-w-[900px] mt-2 z-[9997] bg-white shadow-xl border border-gray-200 rounded-lg font-['League_Spartan']"
+                      <div
+                        className="absolute top-full left-0 w-auto min-w-[600px] mt-2 z-[9997] bg-white shadow-xl border border-gray-200 rounded-lg font-['League_Spartan']"
                         onMouseEnter={handleBrandsMenuEnter}
                         onMouseLeave={handleBrandsMenuLeave}
                       >
@@ -668,7 +775,7 @@ const Header: React.FC = () => {
                     </button>
 
                     {desktopSupportMenuOpen && (
-                      <div 
+                      <div
                         className="absolute top-full left-0 w-48 mt-2 z-[9997] bg-white shadow-xl border border-gray-200 rounded-lg py-2 font-['League_Spartan']"
                         onMouseEnter={handleSupportMenuEnter}
                         onMouseLeave={handleSupportMenuLeave}
@@ -784,7 +891,7 @@ const Header: React.FC = () => {
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Search for products & brands... (min 3 characters)"
+                  placeholder="Search for products & brands... (min 2 characters)"
                   value={searchQuery}
                   onChange={handleSearchChange}
                   className="w-full px-4 py-2.5 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F9A246] focus:border-transparent text-base bg-gray-50 font-['League_Spartan'] placeholder-gray-500"
@@ -808,12 +915,12 @@ const Header: React.FC = () => {
 
                 {/* Mobile Search Results Dropdown */}
                 {(showSearchResults ||
-                  (searchQuery.length > 0 && searchQuery.length < 3)) && (
+                  (searchQuery.length > 0 && searchQuery.length < 2)) && (
                   <div className="fixed top-20 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-xl z-[99998] max-h-80 overflow-y-auto mx-4">
-                    {searchQuery.length > 0 && searchQuery.length < 3 && (
+                    {searchQuery.length > 0 && searchQuery.length < 2 && (
                       <div className="p-3 text-center bg-blue-50 border-b border-blue-200">
                         <p className="text-blue-700 text-sm">
-                          💡 Type at least 3 characters to start searching
+                          💡 Type at least 2 characters to start searching
                         </p>
                       </div>
                     )}
@@ -824,12 +931,11 @@ const Header: React.FC = () => {
                           Searching...
                         </p>
                       </div>
-                    ) : searchResults.length > 0 ? (
+                    ) : (searchSuggestions.length > 0 || searchResults.length > 0) ? (
                       <div>
                         <div className="flex items-center justify-between p-3 border-b border-gray-100">
                           <span className="text-sm font-medium text-gray-700">
-                            Found {searchResults.length} product
-                            {searchResults.length !== 1 ? "s" : ""}
+                            Search Results
                           </span>
                           <button
                             onClick={clearSearch}
@@ -838,56 +944,101 @@ const Header: React.FC = () => {
                             Clear
                           </button>
                         </div>
-                        <div className="max-h-60 overflow-y-auto">
-                          {searchResults.slice(0, 6).map((product) => (
-                            <div
-                              key={product.id}
-                              onClick={() => handleProductClick(product)}
-                              onTouchEnd={(e) => {
-                                e.preventDefault();
-                                handleProductClick(product);
-                              }}
-                              className="flex items-center p-3 hover:bg-gray-50 active:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0 touch-manipulation"
-                            >
-                              <img
-                                src={`${product.image}?w=60&h=60&fit=crop`}
-                                alt={product.name}
-                                className="w-12 h-12 object-cover rounded-lg mr-3"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <h4 className="text-sm font-medium text-gray-900 truncate">
-                                  {product.name}
-                                </h4>
-                                <p className="text-xs text-gray-500 truncate">
-                                  {product.brand} •{" "}
-                                  {product.categorySlug?.replace(/-/g, " ")}
-                                </p>
-                                <p className="text-sm font-bold text-[#F9A246]">
-                                  ₹{product.price.toFixed(0)}
-                                </p>
-                              </div>
+                        
+                        {/* Mobile Search Suggestions */}
+                        {searchSuggestions.length > 0 && (
+                          <div className="border-b border-gray-100">
+                            <div className="p-2">
+                              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-2">
+                                Suggestions
+                              </h4>
+                              {searchSuggestions.slice(0, 4).map((suggestion, index) => (
+                                <div
+                                  key={`${suggestion.type}-${index}`}
+                                  onClick={() => {
+                                    setSearchQuery(suggestion.value);
+                                    if (suggestion.type === 'product') {
+                                      const product = searchResults.find(p => p.name === suggestion.value);
+                                      if (product) handleProductClick(product);
+                                    } else {
+                                      setTimeout(() => performSearch(), 100);
+                                    }
+                                  }}
+                                  className="flex items-center p-2 hover:bg-gray-50 cursor-pointer rounded-md mx-1"
+                                >
+                                  <div className="flex items-center space-x-2">
+                                    {suggestion.type === 'brand' && <TagIcon className="w-4 h-4 text-blue-500" />}
+                                    {suggestion.type === 'category' && <TargetIcon className="w-4 h-4 text-green-500" />}
+                                    {suggestion.type === 'product' && <Search className="w-4 h-4 text-orange-500" />}
+                                    <span className="text-sm text-gray-700">{suggestion.value}</span>
+                                    <span className="text-xs text-gray-400 capitalize">({suggestion.type})</span>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                        {searchResults.length > 6 && (
-                          <div className="p-3 border-t border-gray-100 text-center">
-                            <span className="text-xs text-gray-500">
-                              Showing 6 of {searchResults.length} results
-                            </span>
+                          </div>
+                        )}
+                        
+                        {/* Mobile Product Results */}
+                        {searchResults.length > 0 && (
+                          <div>
+                            <div className="p-2">
+                              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-2">
+                                Products ({searchResults.length})
+                              </h4>
+                            </div>
+                            <div className="max-h-48 overflow-y-auto">
+                              {searchResults.slice(0, 4).map((product) => (
+                                <div
+                                  key={product.id}
+                                  onClick={() => handleProductClick(product)}
+                                  onTouchEnd={(e) => {
+                                    e.preventDefault();
+                                    handleProductClick(product);
+                                  }}
+                                  className="flex items-center p-3 hover:bg-gray-50 active:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0 touch-manipulation"
+                                >
+                                  <img
+                                    src={`${product.image}?w=60&h=60&fit=crop`}
+                                    alt={product.name}
+                                    className="w-12 h-12 object-cover rounded-lg mr-3"
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <h4 className="text-sm font-medium text-gray-900 truncate">
+                                      {product.name}
+                                    </h4>
+                                    <p className="text-xs text-gray-500 truncate">
+                                      {product.brand} •{" "}
+                                      {product.categorySlug?.replace(/-/g, " ")}
+                                    </p>
+                                    <p className="text-sm font-bold text-[#F9A246]">
+                                      ₹{product.price.toLocaleString()}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            {searchResults.length > 4 && (
+                              <div className="p-3 border-t border-gray-100 text-center">
+                                <span className="text-xs text-gray-500">
+                                  Showing 4 of {searchResults.length} results
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-                    ) : (
+                    ) : searchQuery.length >= 2 ? (
                       <div className="p-4 text-center">
                         <Search className="mx-auto h-8 w-8 text-gray-400 mb-2" />
                         <p className="text-sm text-gray-600">
-                          No products found
+                          No results found
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
                           Try different keywords
                         </p>
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -973,29 +1124,16 @@ const Header: React.FC = () => {
                   </div>
                 )}
 
-                <button
-                  onClick={handleMobileBrandsMenuToggle}
-                  className="w-full flex justify-between items-center text-gray-800 font-semibold py-3 px-4 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-lg border border-gray-200"
-                >
-                  <span className="flex items-center space-x-3">
-                    <TagIcon className="h-5 w-5 text-[#F9A246]" />
-                    <span className="text-base">Brands</span>
-                  </span>
-                  <ChevronDown
-                    className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${mobileBrandsMenuOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                {mobileBrandsMenuOpen && (
-                  <div className="bg-gray-50 rounded-lg p-2 mb-4 border border-gray-200 transition-all duration-300">
-                    <BrandsMegaMenu
-                      isMobile={true}
-                      onClose={() => setMobileBrandsMenuOpen(false)}
-                    />
-                  </div>
-                )}
-
                 <div className="space-y-2">
+                  <Link
+                    to="/brands"
+                    onClick={closeMobileMenu}
+                    className="flex items-center space-x-4 text-gray-700 py-3 px-4 hover:bg-gray-50 hover:text-[#F9A246] transition-all duration-200 rounded-lg font-medium text-base"
+                  >
+                    <TagIcon className="w-5 h-5" />
+                    <span>Shop by Brands</span>
+                  </Link>
+
                   <Link
                     to="/offers"
                     onClick={closeMobileMenu}
@@ -1079,14 +1217,36 @@ const Header: React.FC = () => {
               </div>
 
               <div className="border-t border-gray-200 mt-4 pt-3 pb-3 px-4">
-                <Link
-                  to="/login"
-                  onClick={closeMobileMenu}
-                  className="flex items-center justify-center w-full bg-[#F9A246] text-white py-3 rounded-lg font-medium hover:bg-[#e8933a] transition-colors"
-                >
-                  <User className="h-5 w-5 mr-2" />
-                  Login / Sign Up
-                </Link>
+                {user ? (
+                  <div className="space-y-2">
+                    <Link
+                      to="/dashboard"
+                      onClick={closeMobileMenu}
+                      className="flex items-center justify-center w-full bg-[#F9A246] text-white py-3 rounded-lg font-medium hover:bg-[#e8933a] transition-colors"
+                    >
+                      <User className="h-5 w-5 mr-2" />
+                      {user.firstName}
+                    </Link>
+                    <button
+                      onClick={() => {
+                        logout();
+                        closeMobileMenu();
+                      }}
+                      className="flex items-center justify-center w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-300 transition-colors"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    to="/login"
+                    onClick={closeMobileMenu}
+                    className="flex items-center justify-center w-full bg-[#F9A246] text-white py-3 rounded-lg font-medium hover:bg-[#e8933a] transition-colors"
+                  >
+                    <User className="h-5 w-5 mr-2" />
+                    Login / Sign Up
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -1095,14 +1255,12 @@ const Header: React.FC = () => {
 
       {(desktopMegaMenuOpen ||
         desktopBestsellerMenuOpen ||
-        desktopBrandsMenuOpen ||
         desktopSupportMenuOpen) && (
         <div
           className="fixed inset-0 z-30 hidden md:block"
           onClick={() => {
             setDesktopMegaMenuOpen(false);
             setDesktopBestsellerMenuOpen(false);
-            setDesktopBrandsMenuOpen(false);
             setDesktopSupportMenuOpen(false);
           }}
         />

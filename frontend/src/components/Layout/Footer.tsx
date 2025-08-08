@@ -25,28 +25,10 @@ const Footer: React.FC = () => {
             </p>
             <div>
               <h4 className="text-lg font-semibold text-white mb-2">Connect with Us</h4>
-              <div className="flex space-x-2">
-                <Button
-                  size="icon"
-                  aria-label="Instagram"
-                  className="bg-[#F9A245] hover:bg-[#e8913d] text-white w-9 h-9 rounded-md p-1"
-                >
-                  <Instagram className="h-5 w-5" />
-                </Button>
-                <Button
-                  size="icon"
-                  aria-label="Facebook"
-                  className="bg-[#F9A245] hover:bg-[#e8913d] text-white w-9 h-9 rounded-md p-1"
-                >
-                  <Facebook className="h-5 w-5" />
-                </Button>
-                <Button
-                  size="icon"
-                  aria-label="YouTube"
-                  className="bg-[#F9A245] hover:bg-[#e8913d] text-white w-9 h-9 rounded-md p-1"
-                >
-                  <Youtube className="h-5 w-5" />
-                </Button>
+              <div className="flex space-x-4">
+                <Instagram className="h-6 w-6 text-[#F9A245] hover:text-[#e8913d] cursor-pointer transition-colors" />
+                <Facebook className="h-6 w-6 text-[#F9A245] hover:text-[#e8913d] cursor-pointer transition-colors" />
+                <Youtube className="h-6 w-6 text-[#F9A245] hover:text-[#e8913d] cursor-pointer transition-colors" />
               </div>
 
 

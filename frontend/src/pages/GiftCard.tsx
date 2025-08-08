@@ -10,10 +10,55 @@ import {
   ShoppingCart,
   Copy,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { useGiftCard } from "@/context/GiftCardContext";
 import { useCart } from "@/context/CartContext";
 import { toast } from "@/hooks/use-toast";
+
+const GiftCardFAQAccordion: React.FC = () => {
+  const faqs = [
+    {
+      question: "Do gift cards expire?",
+      answer: "No, our gift cards never expire. Your recipient can use them whenever they're ready to shop."
+    },
+    {
+      question: "Can I use multiple gift cards on one order?",
+      answer: "Yes, you can apply multiple gift cards to a single order until the full amount is covered."
+    },
+    {
+      question: "What if I lose my gift card code?",
+      answer: "Don't worry! Contact our customer support with your purchase details and we'll help you recover your gift card."
+    },
+    {
+      question: "Can gift cards be refunded?",
+      answer: "Gift cards are non-refundable, but they can be used for any products on our website with no restrictions."
+    }
+  ];
+
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  return (
+    <div className="space-y-4">
+      {faqs.map((faq, index) => (
+        <div key={index} className="bg-gray-50 rounded-lg border border-gray-200">
+          <button
+            onClick={() => setOpenIndex(openIndex === index ? null : index)}
+            className="w-full flex justify-between items-center p-6 text-left hover:bg-gray-100 transition-colors"
+          >
+            <h3 className="font-bold text-lg text-gray-900">{faq.question}</h3>
+            <ChevronDown className={`w-5 h-5 text-gray-500 transition-transform ${openIndex === index ? 'rotate-180' : ''}`} />
+          </button>
+          {openIndex === index && (
+            <div className="px-6 pb-6">
+              <p className="text-gray-600">{faq.answer}</p>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const GiftCard: React.FC = () => {
   const [selectedAmount, setSelectedAmount] = useState(2000);
@@ -244,73 +289,133 @@ const GiftCard: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            {/* Gift Card Preview */}
-            <div className="space-y-6">
-              <h3 className="font-bold text-xl text-gray-900 mb-4">Preview</h3>
-
-              <div className="relative">
-                <div
-                  className={`relative bg-gradient-to-br ${giftCardDesigns[selectedDesign].gradient} rounded-2xl p-8 shadow-2xl overflow-hidden`}
-                >
-                  <div className="absolute inset-0 opacity-20">
-                    <img
-                      src={giftCardDesigns[selectedDesign].image}
-                      alt="Background"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  <div className="relative z-10 text-white">
-                    <div className="flex items-center justify-between mb-6">
-                      <div className="flex items-center space-x-2">
-                        <Gift className="w-6 h-6" />
-                        <span className="font-bold text-lg">O2 Nutrition</span>
-                      </div>
-                      <span className="text-sm opacity-80">Gift Card</span>
-                    </div>
-
-                    <div className="mb-6">
-                      <div className="text-3xl font-bold mb-2">
-                        ₹{selectedAmount.toLocaleString()}
-                      </div>
-                      <div className="text-sm opacity-80">
-                        {giftCardDesigns[selectedDesign].name}
-                      </div>
-                    </div>
-
-                    {recipientName && (
-                      <div className="mb-4">
-                        <div className="text-sm opacity-80">To:</div>
-                        <div className="font-semibold">{recipientName}</div>
-                      </div>
-                    )}
-
-                    {senderName && (
-                      <div className="mb-4">
-                        <div className="text-sm opacity-80">From:</div>
-                        <div className="font-semibold">{senderName}</div>
-                      </div>
-                    )}
-
-                    {message && (
-                      <div className="mb-4">
-                        <div className="text-sm opacity-80 italic">
-                          "{message}"
+          <div className="w-full">
+            {/* Gift Card Layout */}
+            <div className="w-full">
+              <h3 className="text-2xl font-bold text-white text-center mb-8">Choose Your Perfect Gift Card</h3>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Quick Selection Cards */}
+                <div className="lg:col-span-1 space-y-4">
+                  <h4 className="text-lg font-semibold text-white mb-4">Quick Select</h4>
+                  {predefinedAmounts.map((amount) => (
+                    <div 
+                      key={amount}
+                      onClick={() => setSelectedAmount(amount)}
+                      className={`group cursor-pointer bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-2xl p-4 border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                        selectedAmount === amount 
+                          ? 'border-[#F9A246] bg-[#F9A246]/20' 
+                          : 'border-white/20'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-2xl font-bold text-white">₹{amount.toLocaleString()}</div>
+                          <div className="text-white/60 text-sm">Gift Card</div>
+                        </div>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                          selectedAmount === amount
+                            ? 'bg-[#F9A246] scale-110'
+                            : 'bg-white/20 group-hover:bg-white/30'
+                        }`}>
+                          <Gift className="w-5 h-5 text-white" />
                         </div>
                       </div>
-                    )}
-
-                    <div className="flex items-center justify-between text-xs opacity-60">
-                      <span>Valid until used</span>
-                      <span>
-                        Code: GC
-                        {Math.random().toString(36).substr(2, 8).toUpperCase()}
-                      </span>
                     </div>
-                    <div className="flex items-center justify-between text-xs opacity-60 mt-4">
-                      <span>Valid until used</span>
-                      <span>O2 Nutrition</span>
+                  ))}
+                </div>
+
+                {/* Main Gift Card Customizer */}
+                <div className="lg:col-span-2">
+                  <div className="bg-gradient-to-br from-white/20 to-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/30 shadow-2xl h-full">
+                    <div className="text-center mb-8">
+                      <div className="w-24 h-24 bg-gradient-to-br from-[#F9A246] to-[#FEB47B] rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                        <Gift className="w-12 h-12 text-white" />
+                      </div>
+                      <h4 className="text-2xl font-bold text-white mb-2">O2 Nutrition Gift Card</h4>
+                      <p className="text-white/80">Perfect for fitness enthusiasts & health lovers</p>
+                    </div>
+
+                    <div className="text-center mb-8">
+                      <div className="text-7xl font-bold text-white mb-6">₹{selectedAmount.toLocaleString()}</div>
+                      
+                      <div className="flex items-center justify-center gap-6">
+                        <button
+                          onClick={() => setSelectedAmount(Math.max(500, selectedAmount - 500))}
+                          className="w-14 h-14 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center text-white font-bold text-2xl transition-all duration-300 hover:scale-110 border border-white/30 shadow-lg"
+                        >
+                          -
+                        </button>
+                        
+                        <div className="px-8 py-3 bg-white/10 rounded-full border border-white/20">
+                          <span className="text-white font-medium">Adjust Amount</span>
+                        </div>
+                        
+                        <button
+                          onClick={() => setSelectedAmount(Math.min(50000, selectedAmount + 500))}
+                          className="w-14 h-14 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center text-white font-bold text-2xl transition-all duration-300 hover:scale-110 border border-white/30 shadow-lg"
+                        >
+                          +
+                        </button>
+                      </div>
+                      
+                      <p className="text-white/60 text-sm mt-4">Range: ₹500 - ₹50,000 | Increment: ₹500</p>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        // Generate unique gift card code in format: O2CODE + timestamp + random
+                        const timestamp = Date.now().toString();
+                        const random = Math.random().toString().substr(2, 8);
+                        const code = `O2CODE${timestamp}${random}`;
+                        
+                        // Create gift card data
+                        const giftCardData = {
+                          code: code,
+                          amount: selectedAmount,
+                          isValid: true,
+                          isUsed: false,
+                          createdAt: new Date().toISOString(),
+                          expiresAt: null, // Never expires
+                          usedAt: null
+                        };
+                        
+                        // Store in localStorage (simulating backend storage)
+                        const existingCards = JSON.parse(localStorage.getItem('giftCards') || '[]');
+                        existingCards.push(giftCardData);
+                        localStorage.setItem('giftCards', JSON.stringify(existingCards));
+                        
+                        const item = {
+                          id: `gc-${Date.now()}`,
+                          name: `Gift Card ₹${selectedAmount.toLocaleString()}`,
+                          price: selectedAmount,
+                          image: "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=300&h=200&fit=crop",
+                          isGiftCard: true,
+                          giftCardCode: code,
+                          giftCardData: giftCardData
+                        };
+                        addToCart(item, 1);
+                        window.location.href = '/checkout';
+                      }}
+                      className="w-full bg-gradient-to-r from-[#F9A246] to-[#FEB47B] hover:from-[#FEB47B] hover:to-[#F9A246] text-white font-bold py-5 px-8 rounded-2xl transition-all duration-300 transform hover:scale-105 shadow-xl hover:shadow-2xl text-xl flex items-center justify-center gap-3"
+                    >
+                      <ShoppingCart className="w-7 h-7" />
+                      Purchase Gift Card
+                    </button>
+                    
+                    <div className="mt-8 grid grid-cols-3 gap-4 text-center">
+                      <div className="bg-white/10 rounded-xl p-4 border border-white/20">
+                        <Check className="w-6 h-6 text-green-400 mx-auto mb-2" />
+                        <div className="text-white/80 text-sm font-medium">Never Expires</div>
+                      </div>
+                      <div className="bg-white/10 rounded-xl p-4 border border-white/20">
+                        <Mail className="w-6 h-6 text-blue-400 mx-auto mb-2" />
+                        <div className="text-white/80 text-sm font-medium">Instant Delivery</div>
+                      </div>
+                      <div className="bg-white/10 rounded-xl p-4 border border-white/20">
+                        <Star className="w-6 h-6 text-yellow-400 mx-auto mb-2" />
+                        <div className="text-white/80 text-sm font-medium">All Products</div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -384,37 +489,7 @@ const GiftCard: React.FC = () => {
             </h2>
           </div>
 
-          <div className="space-y-6">
-            {[
-              {
-                question: "Do gift cards expire?",
-                answer:
-                  "No, our gift cards never expire. Your recipient can use them whenever they're ready to shop.",
-              },
-              {
-                question: "Can I use multiple gift cards on one order?",
-                answer:
-                  "Yes, you can apply multiple gift cards to a single order until the full amount is covered.",
-              },
-              {
-                question: "What if I lose my gift card code?",
-                answer:
-                  "Don't worry! Contact our customer support with your purchase details and we'll help you recover your gift card.",
-              },
-              {
-                question: "Can gift cards be refunded?",
-                answer:
-                  "Gift cards are non-refundable, but they can be used for any products on our website with no restrictions.",
-              },
-            ].map((faq, index) => (
-              <div key={index} className="bg-gray-50 rounded-lg p-6">
-                <h3 className="font-bold text-lg text-gray-900 mb-2">
-                  {faq.question}
-                </h3>
-                <p className="text-gray-600">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
+          <GiftCardFAQAccordion />
         </div>
       </section>
 

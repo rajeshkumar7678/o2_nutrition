@@ -2,48 +2,38 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Star, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import productData from "@/data/homeproduct.json";
+import { productApi, Product } from "@/services/api";
 
-// Type definitions
-type Product = {
-  id: number;
-  name: string;
-  image: string;
-  rating: number;
-  reviews: number;
-  price: number;
-  originalPrice?: number;
-  onSale?: boolean;
-  category?: string;
-  categorySlug?: string;
-  subcategory?: string;
-  subcategorySlug?: string;
-  brand?: string;
-  featured?: boolean;
-  trending?: boolean;
-  description?: string;
-  nutritionInfo?: {
-    [key: string]: string | number;
-  };
-  ingredients?: string[];
-};
-
-type ProductData = {
-  categories: Array<{
-    id: number;
-    name: string;
-    slug: string;
-    subcategories: Array<{
-      name: string;
-      slug: string;
-      items: string[];
-    }>;
-  }>;
-  products: Product[];
-};
-
-// Extract data from JSON
-const { categories, products } = productData as ProductData;
+const categories = [
+  {
+    id: 1,
+    name: "SPORTS NUTRITION",
+    slug: "sports-nutrition",
+    subcategories: [
+      { name: "Proteins", slug: "proteins" },
+      { name: "Pre/Post Workout", slug: "pre-post-workout" },
+      { name: "Gainers", slug: "gainers" },
+      { name: "Fat Burners", slug: "fat-burners" }
+    ]
+  },
+  {
+    id: 2,
+    name: "VITAMINS & SUPPLEMENTS",
+    slug: "vitamins-supplements",
+    subcategories: [
+      { name: "Multivitamins", slug: "multivitamins" },
+      { name: "Omega Fatty Acids", slug: "omega-fatty-acids" }
+    ]
+  },
+  {
+    id: 3,
+    name: "AYURVEDA & HERBS",
+    slug: "ayurveda-herbs",
+    subcategories: [
+      { name: "Vital Herbs", slug: "vital-herbs" }
+    ]
+  }
+];
 
 // Star Rating Component
 const StarRating: React.FC<{
@@ -76,47 +66,53 @@ const CategoryPage: React.FC = () => {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [currentCategory, setCurrentCategory] = useState<any>(null);
   const [currentSubcategory, setCurrentSubcategory] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Find the category
-    const category = categories.find((cat) => cat.slug === categorySlug);
-    setCurrentCategory(category);
+    const loadProducts = async () => {
+      try {
+        setLoading(true);
+        const category = categories.find((cat) => cat.slug === categorySlug);
+        setCurrentCategory(category);
 
-    if (category) {
-      // Find subcategory if provided
-      const subcategory = subcategorySlug
-        ? category.subcategories.find((sub) => sub.slug === subcategorySlug)
-        : null;
-      setCurrentSubcategory(subcategory);
+        if (category) {
+          const subcategory = subcategorySlug
+            ? category.subcategories.find((sub) => sub.slug === subcategorySlug)
+            : null;
+          setCurrentSubcategory(subcategory);
 
-      // Filter products based on category and subcategory
-      let filtered = products.filter(
-        (product) => product.categorySlug === categorySlug
-      );
+          // Fetch products from API
+          const filters: any = { category: category.name };
+          if (subcategory) {
+            filters.subcategory = subcategory.name;
+          }
 
-      if (subcategory) {
-        filtered = filtered.filter(
-          (product) => product.subcategorySlug === subcategorySlug
-        );
+          const response = await productApi.getProducts(filters);
+          if (response.success) {
+            setFilteredProducts(response.data);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load products:', error);
+      } finally {
+        setLoading(false);
       }
+    };
 
-      setFilteredProducts(filtered);
-    }
+    loadProducts();
   }, [categorySlug, subcategorySlug]);
 
   const handleProductClick = (product: Product) => {
-    const productSlug = product.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-    navigate(`/product/${productSlug}`);
+    navigate(`/product/${product.id}`);
   };
 
   const handleAddToCart = (product: Product) => {
     addToCart(
       {
-        ...product,
-        id: product.id.toString(),
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
       },
       1
     );
@@ -189,7 +185,7 @@ const CategoryPage: React.FC = () => {
                 </h3>
                 <p className="text-xs text-gray-500 mt-1">
                   {
-                    products.filter(
+                    filteredProducts.filter(
                       (p) => p.subcategorySlug === subcategory.slug
                     ).length
                   }{" "}
@@ -201,8 +197,13 @@ const CategoryPage: React.FC = () => {
         </div>
       )}
 
-      {/* Products Grid */}
-      {filteredProducts.length > 0 ? (
+      {/* Loading State */}
+      {loading ? (
+        <div className="text-center py-16">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#F9A246] mb-4"></div>
+          <p className="text-gray-600">Loading products...</p>
+        </div>
+      ) : filteredProducts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {filteredProducts.map((product) => (
             <div
@@ -218,7 +219,7 @@ const CategoryPage: React.FC = () => {
                   onClick={() => handleProductClick(product)}
                 />
                 {product.onSale && (
-                  <div className="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
+                  <div className="absolute top-2 left-2 bg-[#F9A246] text-white text-xs px-2 py-1 rounded">
                     SALE
                   </div>
                 )}
@@ -226,28 +227,12 @@ const CategoryPage: React.FC = () => {
 
               {/* Product Info */}
               <div className="p-4 space-y-2">
-                {/* Category Badge */}
-                {product.subcategory && (
-                  <div className="mb-2">
-                    <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full font-medium">
-                      {product.subcategory}
-                    </span>
-                  </div>
-                )}
-
                 <h3
-                  className="font-medium text-gray-900 line-clamp-2 group-hover:text-[#F9A245] transition-colors cursor-pointer"
+                  className="font-medium text-lg text-gray-900 line-clamp-2 group-hover:text-[#F9A245] transition-colors cursor-pointer"
                   onClick={() => handleProductClick(product)}
                 >
                   {product.name}
                 </h3>
-
-                {/* Brand */}
-                {product.brand && (
-                  <div className="text-sm text-gray-500 font-medium">
-                    {product.brand}
-                  </div>
-                )}
 
                 <div className="flex items-center space-x-1">
                   <StarRating
@@ -263,12 +248,12 @@ const CategoryPage: React.FC = () => {
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <span className="font-semibold text-gray-900">
-                      ₹{product.price.toFixed(0)}
+                    <span className="font-semibold text-xl text-gray-900">
+                      ₹{product.price.toLocaleString()}
                     </span>
                     {product.originalPrice && (
                       <span className="text-sm text-gray-500 line-through">
-                        ₹{product.originalPrice.toFixed(0)}
+                        ₹{product.originalPrice.toLocaleString()}
                       </span>
                     )}
                   </div>

@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       if (minPrice) query.price.greater_than_equal = parseFloat(minPrice)
       if (maxPrice) query.price.less_than_equal = parseFloat(maxPrice)
     }
-    let payload = await getPayloadClient()
+    const payload = await getPayloadClient()
     const products = await payload.find({
       collection: 'products' as CollectionSlug,
       where: query,
@@ -106,21 +106,48 @@ export async function GET(request: NextRequest) {
 // POST /api/products - Create a new product
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-
-    // Validate required fields
-    const requiredFields = ['name', 'price', 'category', 'categorySlug', 'brand']
-    for (const field of requiredFields) {
-      if (!body[field]) {
+    const contentType = request.headers.get('content-type') || ''
+    let body
+    
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData()
+      const payloadData = formData.get('_payload') as string
+      if (payloadData) {
+        body = JSON.parse(payloadData)
+      } else {
         return NextResponse.json(
-          { success: false, error: `Missing required field: ${field}` },
-          { status: 400 },
+          { success: false, error: 'No payload data found in form' },
+          { status: 400 }
+        )
+      }
+    } else {
+      const rawBody = await request.text()
+      try {
+        body = JSON.parse(rawBody)
+      } catch (jsonError) {
+        console.error('Invalid JSON received:', rawBody.substring(0, 100))
+        return NextResponse.json(
+          { success: false, error: 'Invalid JSON in request body' },
+          { status: 400 }
         )
       }
     }
+    console.log(body)
+    // Validate required fields
+    const requiredFields = ['name', 'price', 'category', 'categorySlug', 'brand']
+    const missingFields = requiredFields.filter(field => !body[field])
+    
+    if (missingFields.length > 0) {
+      console.log('Missing required fields:', missingFields)
+      console.log('Available fields:', Object.keys(body))
+      return NextResponse.json(
+        { success: false, error: `Missing required fields: ${missingFields.join(', ')}` },
+        { status: 400 },
+      )
+    }
 
     // Create the product
-    let payload = await getPayloadClient()
+    const payload = await getPayloadClient()
     const product = await payload.create({
       collection: 'products' as CollectionSlug,
       data: {

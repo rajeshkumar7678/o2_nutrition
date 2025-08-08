@@ -251,7 +251,7 @@ const Category: React.FC = () => {
                       }`}
                     />
                     {product.onSale && (
-                      <Badge className="absolute top-2 left-2 bg-destructive text-destructive-foreground">
+                      <Badge className="absolute top-2 left-2 bg-[#F9A246] text-white">
                         SALE
                       </Badge>
                     )}
@@ -260,7 +260,7 @@ const Category: React.FC = () => {
                   <div
                     className={`space-y-2 ${viewMode === "list" ? "flex-1" : ""}`}
                   >
-                    <h3 className="font-body font-semibold text-foreground group-hover:text-primary transition-colors">
+                    <h3 className="font-body font-semibold text-lg text-foreground group-hover:text-primary transition-colors">
                       {product.name}
                     </h3>
                     <p className="text-sm text-muted-foreground">
@@ -284,19 +284,19 @@ const Category: React.FC = () => {
                     </div>
 
                     <div className="flex items-center space-x-2">
-                      <span className="font-heading font-bold text-lg text-foreground">
-                        ${product.price}
+                      <span className="font-heading font-bold text-xl text-foreground">
+                        ${product.price.toLocaleString()}
                       </span>
                       {product.originalPrice && (
                         <span className="text-muted-foreground line-through">
-                          ${product.originalPrice}
+                          ${product.originalPrice.toLocaleString()}
                         </span>
                       )}
                     </div>
 
                     <div className="flex space-x-2">
                       <Button
-                        className="flex-1"
+                        className="flex-1 text-base font-semibold h-11"
                         onClick={() => addToCart(product)}
                       >
                         Add to Cart

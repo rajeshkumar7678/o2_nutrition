@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import productData from "@/data/homeproduct.json";
+import { productApi, Product as ApiProduct } from "@/services/api";
 import { useCart } from "@/context/CartContext";
 
 // Type definitions for the new JSON structure
@@ -90,17 +90,52 @@ type ProductData = {
   products: Product[];
 };
 
-// Extract products from the new JSON structure
-const products = (productData as ProductData).products;
+// Products will be loaded from API
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams();
   const { addToCart } = useCart();
   const navigate = useNavigate();
 
+  const [product, setProduct] = useState<ApiProduct | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedBundle, setSelectedBundle] = useState<string | null>(null);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+
+  // Load product from API
+  useEffect(() => {
+    const loadProduct = async () => {
+      if (!id) {
+        setError('No product ID provided');
+        setLoading(false);
+        return;
+      }
+      
+      try {
+        setLoading(true);
+        setError(null);
+        console.log('Loading product with ID:', id);
+        const response = await productApi.getProductById(id);
+        console.log('Product API response:', response);
+        if (response.success && response.data) {
+          setProduct(response.data);
+        } else {
+          setError(response.error || 'Product not found');
+        }
+      } catch (err) {
+        console.error('Failed to load product:', err);
+        setError('Failed to load product. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProduct();
+  }, [id]);
 
   // Add state for selected flavor and weight
   const [selectedFlavor, setSelectedFlavor] = useState<string | undefined>(
@@ -118,14 +153,7 @@ const ProductDetail: React.FC = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
-  // Find product by name slug from URL
-  const product = products.find((p) => {
-    const productSlug = p.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-    return productSlug === id;
-  });
+  // Product is loaded from API state
 
   // Extract unique flavors and weights from variants (array of objects)
   const variantFlavors = Array.from(
@@ -159,11 +187,22 @@ const ProductDetail: React.FC = () => {
     }
   }, [selectedFlavor, selectedWeight, product?.variants]);
 
-  if (!product) {
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#F9A246] mb-4"></div>
+          <p className="text-gray-600">Loading product...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !product) {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
         <h1 className="font-heading font-bold text-2xl mb-4">
-          Product Not Found
+          {error || 'Product Not Found'}
         </h1>
         <Link to="/">
           <Button>Back to Home</Button>
@@ -175,24 +214,26 @@ const ProductDetail: React.FC = () => {
   const handleAddToCart = () => {
     addToCart(
       {
-        ...product,
-        id: product.id.toString(), // Convert to string for cart compatibility
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
       },
       quantity
     );
   };
 
   const handleBuyNow = () => {
-    // Add to cart first
     addToCart(
       {
-        ...product,
-        id: product.id.toString(),
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
       },
       quantity
     );
-    // Then navigate to checkout
-    navigate('/checkout');
+    navigate("/checkout");
   };
 
   const features = [
@@ -217,11 +258,12 @@ const ProductDetail: React.FC = () => {
     "Quality Assured",
   ];
 
-  // Get certifications - use product's certifications or default ones
-  const displayCertifications =
+  // Get certifications - use product's certifications or default ones, but limit to 4
+  const displayCertifications = (
     product.certifications && product.certifications.length > 0
       ? product.certifications
-      : defaultCertifications;
+      : defaultCertifications
+  ).slice(0, 4);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -253,16 +295,56 @@ const ProductDetail: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 mb-8">
           <div className="space-y-4">
             {/* Product Images */}
-            <div className="aspect-square bg-white rounded-lg overflow-hidden shadow-sm">
-              <img
-                src={
-                  product.images && product.images[selectedImageIndex]
-                    ? product.images[selectedImageIndex]
-                    : product.image
-                }
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
+            <div className="relative">
+              <div
+                className="aspect-square bg-white rounded-lg overflow-hidden shadow-sm relative cursor-crosshair"
+                onMouseEnter={() => setIsZoomed(true)}
+                onMouseLeave={() => setIsZoomed(false)}
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * 100;
+                  const y = ((e.clientY - rect.top) / rect.height) * 100;
+                  setMousePosition({ x, y });
+                }}
+              >
+                <img
+                  src={
+                    product.images && product.images[selectedImageIndex]
+                      ? product.images[selectedImageIndex]
+                      : product.image
+                  }
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+                {isZoomed && (
+                  <div
+                    className="absolute w-32 h-32 border-2 border-gray-400 bg-white bg-opacity-20 pointer-events-none"
+                    style={{
+                      left: `${mousePosition.x}%`,
+                      top: `${mousePosition.y}%`,
+                      transform: "translate(-50%, -50%)",
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Magnifier Window */}
+              {isZoomed && (
+                <div className="absolute left-full top-0 ml-4 w-96 h-96 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden z-10">
+                  <div
+                    className="w-full h-full bg-cover bg-no-repeat"
+                    style={{
+                      backgroundImage: `url(${
+                        product.images && product.images[selectedImageIndex]
+                          ? product.images[selectedImageIndex]
+                          : product.image
+                      })`,
+                      backgroundPosition: `${mousePosition.x}% ${mousePosition.y}%`,
+                      backgroundSize: "250%",
+                    }}
+                  />
+                </div>
+              )}
             </div>
             {/* Thumbnail Gallery */}
             {product.images && product.images.length > 1 && (
@@ -294,7 +376,7 @@ const ProductDetail: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   {product.onSale && (
-                    <Badge variant="destructive" className="text-xs">
+                    <Badge className="bg-[#F9A246] text-white text-xs">
                       Sale
                     </Badge>
                   )}
@@ -335,7 +417,10 @@ const ProductDetail: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-baseline gap-3">
                   <span className="text-3xl font-bold text-gray-900">
-                    ₹{((selectedPrice || product.price) * quantity).toLocaleString()}
+                    ₹
+                    {(
+                      (selectedPrice || product.price) * quantity
+                    ).toLocaleString()}
                   </span>
                   {product.originalPrice && (
                     <span className="text-xl text-gray-500 line-through">
@@ -343,7 +428,7 @@ const ProductDetail: React.FC = () => {
                     </span>
                   )}
                   {product.originalPrice && (
-                    <Badge variant="destructive" className="text-xs">
+                    <Badge className="bg-[#F9A246] text-white text-xs">
                       {Math.round(
                         ((product.originalPrice - product.price) /
                           product.originalPrice) *
@@ -356,25 +441,32 @@ const ProductDetail: React.FC = () => {
                 <p className="text-sm text-gray-600">Inclusive of all taxes</p>
               </div>
 
-              {/* Flavor and Weight Selectors - moved up before quantity */}
+              {/* Flavor and Weight Selectors */}
               {product.variants &&
                 (variantFlavors.length > 0 || variantWeights.length > 0) && (
                   <div className="space-y-4 pt-2">
                     {variantFlavors.length > 0 && (
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">
+                      <div className="space-y-3">
+                        <label className="text-sm font-semibold text-gray-900">
                           Flavor
                         </label>
                         <Select
                           value={selectedFlavor}
                           onValueChange={setSelectedFlavor}
                         >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select flavor" />
+                          <SelectTrigger className="w-full h-12 border-2 border-gray-200 hover:border-[#F9A245] focus:border-[#F9A245] focus:ring-2 focus:ring-[#F9A245]/20 rounded-lg bg-white">
+                            <SelectValue
+                              placeholder="Choose flavor"
+                              className="text-gray-700"
+                            />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="border-2 border-gray-200 rounded-lg shadow-lg">
                             {variantFlavors.map((flavor) => (
-                              <SelectItem key={flavor} value={flavor}>
+                              <SelectItem
+                                key={flavor}
+                                value={flavor}
+                                className="hover:bg-[#F9A245]/10 hover:text-black focus:bg-[#F9A245]/10 focus:text-black cursor-pointer py-3"
+                              >
                                 {flavor}
                               </SelectItem>
                             ))}
@@ -384,20 +476,27 @@ const ProductDetail: React.FC = () => {
                     )}
 
                     {variantWeights.length > 0 && (
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">
+                      <div className="space-y-3">
+                        <label className="text-sm font-semibold text-gray-900">
                           Weight
                         </label>
                         <Select
                           value={selectedWeight}
                           onValueChange={setSelectedWeight}
                         >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select weight" />
+                          <SelectTrigger className="w-full h-12 border-2 border-gray-200 hover:border-[#F9A245] focus:border-[#F9A245] focus:ring-2 focus:ring-[#F9A245]/20 rounded-lg bg-white">
+                            <SelectValue
+                              placeholder="Choose weight"
+                              className="text-gray-700"
+                            />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="border-2 border-gray-200 rounded-lg shadow-lg">
                             {variantWeights.map((weight) => (
-                              <SelectItem key={weight} value={weight}>
+                              <SelectItem
+                                key={weight}
+                                value={weight}
+                                className="hover:bg-[#F9A245]/10 hover:text-black focus:bg-[#F9A245]/10 focus:text-black cursor-pointer py-3"
+                              >
                                 {weight}
                               </SelectItem>
                             ))}
@@ -453,11 +552,60 @@ const ProductDetail: React.FC = () => {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const wishlist = JSON.parse(
+                        localStorage.getItem("wishlist") || "[]"
+                      );
+                      const isInWishlist = wishlist.some(
+                        (item) => item.id === product.id
+                      );
+
+                      if (isInWishlist) {
+                        const updatedWishlist = wishlist.filter(
+                          (item) => item.id !== product.id
+                        );
+                        localStorage.setItem(
+                          "wishlist",
+                          JSON.stringify(updatedWishlist)
+                        );
+                      } else {
+                        const newWishlistItem = {
+                          id: product.id,
+                          name: product.name,
+                          price: product.price,
+                          image: product.image,
+                          addedAt: new Date().toISOString(),
+                        };
+                        wishlist.push(newWishlistItem);
+                        localStorage.setItem(
+                          "wishlist",
+                          JSON.stringify(wishlist)
+                        );
+                      }
+                    }}
+                  >
                     <Heart className="w-4 h-4 mr-2" />
                     Wishlist
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (navigator.share) {
+                        navigator.share({
+                          title: product.name,
+                          text: `Check out ${product.name} - ₹${product.price.toLocaleString()}`,
+                          url: window.location.href,
+                        });
+                      } else {
+                        navigator.clipboard.writeText(window.location.href);
+                        alert("Product link copied to clipboard!");
+                      }
+                    }}
+                  >
                     <Share2 className="w-4 h-4 mr-2" />
                     Share
                   </Button>
@@ -484,9 +632,8 @@ const ProductDetail: React.FC = () => {
 
         {/* Product Details Tabs */}
         <Tabs defaultValue="description" className="mb-8">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="description">Description</TabsTrigger>
-            <TabsTrigger value="benefits">Benefits</TabsTrigger>
             <TabsTrigger value="ingredients">Ingredients</TabsTrigger>
             <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
           </TabsList>
@@ -502,28 +649,6 @@ const ProductDetail: React.FC = () => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="benefits" className="mt-6">
-            <Card>
-              <CardContent className="p-6">
-                {product.benefits && product.benefits.length > 0 ? (
-                  <ul className="space-y-2">
-                    {product.benefits.map((benefit, index) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
-                        <span className="text-gray-700">{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-gray-700">
-                    This product offers numerous health benefits and is designed
-                    to support your wellness journey.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
           <TabsContent value="ingredients" className="mt-6">
             <Card>
               <CardContent className="p-6">
@@ -533,7 +658,9 @@ const ProductDetail: React.FC = () => {
                       Ingredients:
                     </h3>
                     <p className="text-gray-700">
-                      {product.ingredients.join(", ")}
+                      {product.ingredients.map(ingredient => 
+                        typeof ingredient === 'object' ? ingredient.name : ingredient
+                      ).join(", ")}
                     </p>
                   </div>
                 ) : (
@@ -588,7 +715,7 @@ const ProductDetail: React.FC = () => {
           <h2 className="text-xl font-semibold text-gray-900 mb-4">
             Certifications & Quality Assurance
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {displayCertifications.map((cert, index) => {
               const Icon = getCertificationIcon(cert);
               return (

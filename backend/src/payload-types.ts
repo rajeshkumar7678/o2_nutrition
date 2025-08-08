@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     products: Product;
     category: Category;
+    brands: Brand;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -81,6 +82,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     category: CategorySelect<false> | CategorySelect<true>;
+    brands: BrandsSelect<false> | BrandsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -166,57 +168,270 @@ export interface Media {
  */
 export interface Product {
   id: string;
+  /**
+   * Product name (e.g., Premium Whey Protein Isolate)
+   */
   name: string;
-  image: string | Media;
+  /**
+   * Main product image URL
+   */
+  image: string;
+  /**
+   * Additional product images
+   */
   images?:
     | {
-        image?: (string | null) | Media;
+        /**
+         * Image URL
+         */
+        url?: string | null;
         id?: string | null;
       }[]
     | null;
+  /**
+   * Product rating (0-5 stars)
+   */
   rating?: number | null;
+  /**
+   * Number of customer reviews
+   */
   reviews?: number | null;
+  /**
+   * Current selling price in rupees
+   */
   price: number;
+  /**
+   * Original price before discount (optional)
+   */
   originalPrice?: number | null;
+  /**
+   * Check if product is on sale
+   */
   onSale?: boolean | null;
-  category: string;
-  categorySlug: string;
-  subcategory?: string | null;
-  subcategorySlug?: string | null;
-  brand: string;
+  /**
+   * Select category or choose Other to type new one
+   */
+  category:
+    | 'SPORTS NUTRITION'
+    | 'VITAMINS & SUPPLEMENTS'
+    | 'AYURVEDA & HERBS'
+    | 'HEALTH FOOD & DRINKS'
+    | 'FITNESS'
+    | 'WELLNESS'
+    | 'other';
+  /**
+   * Type new category name if you selected Other above
+   */
+  customCategory?: string | null;
+  /**
+   * Select subcategory or choose Other to type new one
+   */
+  subcategory?:
+    | (
+        | 'Proteins'
+        | 'Gainers'
+        | 'Pre/Post Workout'
+        | 'Fat Burners'
+        | 'Amino Acids'
+        | 'Omega Fatty Acids'
+        | 'Multivitamins'
+        | 'Herbs for Weight Loss'
+        | 'Vital Herbs'
+        | 'Weight Loss Foods'
+        | 'Health Juices'
+        | 'Gym Accessories'
+        | 'Fitness Trackers'
+        | 'Skin Care'
+        | 'Hair Care'
+        | 'other'
+      )
+    | null;
+  /**
+   * Type new subcategory name if you selected Other above
+   */
+  customSubcategory?: string | null;
+  /**
+   * Select brand or choose Other to type new one
+   */
+  brand:
+    | 'ALPINO'
+    | 'AS-IT-IS'
+    | 'AVVATAR'
+    | 'AESTHETIC NUTRITION'
+    | 'BOLT'
+    | 'BPI'
+    | 'BEAST LIFE'
+    | 'DYMATIZE'
+    | 'FAST AND UP'
+    | 'GASPARI'
+    | 'GAT'
+    | 'GNC'
+    | 'GHOST'
+    | 'HEALTH FARM'
+    | 'INTERNATIONAL PROTEIN'
+    | 'ISOPURE'
+    | 'KAGED'
+    | 'KEVIN LEVRONE'
+    | 'LABRADA'
+    | 'MONSTER LAB'
+    | 'MUSCLE BLAZE'
+    | 'MUSCLETECH'
+    | 'MUTANT'
+    | 'MYFITNESS'
+    | 'MYFITNESS PEANUT BUTTER'
+    | 'NEUHERBS'
+    | 'NAKPRO'
+    | 'ONE SCIENCE'
+    | 'ON (OPTIMUM NUTRITION)'
+    | 'POLE NUTRITION'
+    | 'PROSUPPS'
+    | 'PINTOLA'
+    | 'RONNIE COLEMAN'
+    | 'RAW NUTRITION'
+    | 'RYSE'
+    | 'THE WHOLE TRUTH NUTRITION'
+    | 'WELLBEING'
+    | 'XTEND'
+    | 'YOGABAR'
+    | 'RANBDS'
+    | 'APPLIED NUTRITION'
+    | 'BSN'
+    | 'DENIS JAMES'
+    | 'DEXTER JACKSON'
+    | 'EXALT'
+    | 'INSANE LABZ'
+    | 'MHP'
+    | 'MI (MUSCLE IMPACT NUTRITION) 02 BRAND'
+    | 'NOW'
+    | 'NUTREX'
+    | 'NUTRAMARC'
+    | 'REDCON'
+    | 'RULE ONE'
+    | 'UNIVERSAL'
+    | 'other';
+  /**
+   * Type new brand name if you selected Other above
+   */
+  customBrand?: string | null;
+  /**
+   * Check if this is a featured product
+   */
   featured?: boolean | null;
+  /**
+   * Check if this is a trending product
+   */
   trending?: boolean | null;
+  /**
+   * Detailed product description
+   */
   description?: string | null;
+  /**
+   * Product certifications
+   */
   certifications?:
     | {
-        certification?: string | null;
+        /**
+         * Certification name
+         */
+        name?: string | null;
         id?: string | null;
       }[]
     | null;
+  /**
+   * Nutrition facts per serving
+   */
   nutritionInfo?: {
+    /**
+     * Serving size (e.g., 30g (1 scoop))
+     */
     servingSize?: string | null;
+    /**
+     * Number of servings per container (e.g., 33)
+     */
     servingsPerContainer?: number | null;
+    /**
+     * Protein content (e.g., 25g)
+     */
     protein?: string | null;
+    /**
+     * Carbs content (e.g., 2g)
+     */
     carbohydrates?: string | null;
+    /**
+     * Fat content (e.g., 0.5g)
+     */
     fat?: string | null;
+    /**
+     * Calories per serving (e.g., 110)
+     */
     calories?: number | null;
+    /**
+     * Sodium content (e.g., 50mg)
+     */
     sodium?: string | null;
+    /**
+     * Calcium content (e.g., 120mg)
+     */
     calcium?: string | null;
   };
+  /**
+   * Product ingredients list
+   */
   ingredients?:
     | {
-        ingredient?: string | null;
+        /**
+         * Ingredient name (e.g., Whey Protein Isolate)
+         */
+        name?: string | null;
         id?: string | null;
       }[]
     | null;
+  /**
+   * Subscription options
+   */
   subscriptionOptions?: {
+    /**
+     * Check if subscription is available for this product
+     */
     available?: boolean | null;
+    /**
+     * Subscription discount percentages
+     */
     discounts?: {
+      /**
+       * Monthly subscription discount % (e.g., 10)
+       */
       monthly?: number | null;
+      /**
+       * Quarterly subscription discount % (e.g., 15)
+       */
       quarterly?: number | null;
+      /**
+       * 6-month subscription discount % (e.g., 20)
+       */
       biannual?: number | null;
     };
   };
+  /**
+   * Product variants (flavors, sizes, etc.)
+   */
+  variants?:
+    | {
+        /**
+         * Flavor name (e.g., Chocolate, Vanilla)
+         */
+        flavor?: string | null;
+        /**
+         * Size/weight (e.g., 1kg, 60 capsules)
+         */
+        weight?: string | null;
+        /**
+         * Price for this variant (e.g., 4199)
+         */
+        price?: number | null;
+        id?: string | null;
+      }[]
+    | null;
   bundledOffers?:
     | {
         id: string;
@@ -262,6 +477,18 @@ export interface Category {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands".
+ */
+export interface Brand {
+  id: string;
+  name: string;
+  description?: string | null;
+  logo?: (string | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -282,6 +509,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'category';
         value: string | Category;
+      } | null)
+    | ({
+        relationTo: 'brands';
+        value: string | Brand;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -375,7 +606,7 @@ export interface ProductsSelect<T extends boolean = true> {
   images?:
     | T
     | {
-        image?: T;
+        url?: T;
         id?: T;
       };
   rating?: T;
@@ -384,17 +615,18 @@ export interface ProductsSelect<T extends boolean = true> {
   originalPrice?: T;
   onSale?: T;
   category?: T;
-  categorySlug?: T;
+  customCategory?: T;
   subcategory?: T;
-  subcategorySlug?: T;
+  customSubcategory?: T;
   brand?: T;
+  customBrand?: T;
   featured?: T;
   trending?: T;
   description?: T;
   certifications?:
     | T
     | {
-        certification?: T;
+        name?: T;
         id?: T;
       };
   nutritionInfo?:
@@ -412,7 +644,7 @@ export interface ProductsSelect<T extends boolean = true> {
   ingredients?:
     | T
     | {
-        ingredient?: T;
+        name?: T;
         id?: T;
       };
   subscriptionOptions?:
@@ -426,6 +658,14 @@ export interface ProductsSelect<T extends boolean = true> {
               quarterly?: T;
               biannual?: T;
             };
+      };
+  variants?:
+    | T
+    | {
+        flavor?: T;
+        weight?: T;
+        price?: T;
+        id?: T;
       };
   bundledOffers?:
     | T
@@ -466,6 +706,17 @@ export interface CategorySelect<T extends boolean = true> {
             };
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands_select".
+ */
+export interface BrandsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  logo?: T;
   updatedAt?: T;
   createdAt?: T;
 }
