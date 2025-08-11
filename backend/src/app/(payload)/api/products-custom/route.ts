@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
     // Convert to plain objects to avoid serialization issues
     const plainProducts = products.docs.map((product) => ({
       id: product.id,
+      slug: (product as any).slug,
       name: (product as any).name,
       image: (product as any).image,
       images: (product as any).images || [],
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
   try {
     const contentType = request.headers.get('content-type') || ''
     let body
-    
+
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData()
       const payloadData = formData.get('_payload') as string
@@ -117,7 +118,7 @@ export async function POST(request: NextRequest) {
       } else {
         return NextResponse.json(
           { success: false, error: 'No payload data found in form' },
-          { status: 400 }
+          { status: 400 },
         )
       }
     } else {
@@ -128,15 +129,15 @@ export async function POST(request: NextRequest) {
         console.error('Invalid JSON received:', rawBody.substring(0, 100))
         return NextResponse.json(
           { success: false, error: 'Invalid JSON in request body' },
-          { status: 400 }
+          { status: 400 },
         )
       }
     }
     console.log(body)
     // Validate required fields
     const requiredFields = ['name', 'price', 'category', 'categorySlug', 'brand']
-    const missingFields = requiredFields.filter(field => !body[field])
-    
+    const missingFields = requiredFields.filter((field) => !body[field])
+
     if (missingFields.length > 0) {
       console.log('Missing required fields:', missingFields)
       console.log('Available fields:', Object.keys(body))

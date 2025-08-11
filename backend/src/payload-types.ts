@@ -172,6 +172,7 @@ export interface Product {
    * Product name (e.g., Premium Whey Protein Isolate)
    */
   name: string;
+  slug?: string | null;
   /**
    * Main product image URL
    */
@@ -602,6 +603,7 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
   image?: T;
   images?:
     | T

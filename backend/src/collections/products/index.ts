@@ -1,15 +1,62 @@
-import type { CollectionConfig } from 'payload'
+import { slugField } from '@/lib/Globals/Slug'
+import type { CollectionConfig, Field } from 'payload'
 
 // All brands from brands page
 const allBrands = [
-  'ALPINO', 'AS-IT-IS', 'AVVATAR', 'AESTHETIC NUTRITION', 'BOLT', 'BPI', 'BEAST LIFE', 'DYMATIZE',
-  'FAST AND UP', 'GASPARI', 'GAT', 'GNC', 'GHOST', 'HEALTH FARM', 'INTERNATIONAL PROTEIN', 'ISOPURE',
-  'KAGED', 'KEVIN LEVRONE', 'LABRADA', 'MONSTER LAB', 'MUSCLE BLAZE', 'MUSCLETECH', 'MUTANT', 'MYFITNESS',
-  'MYFITNESS PEANUT BUTTER', 'NEUHERBS', 'NAKPRO', 'ONE SCIENCE', 'ON (OPTIMUM NUTRITION)', 'POLE NUTRITION',
-  'PROSUPPS', 'PINTOLA', 'RONNIE COLEMAN', 'RAW NUTRITION', 'RYSE', 'THE WHOLE TRUTH NUTRITION', 'WELLBEING',
-  'XTEND', 'YOGABAR', 'RANBDS', 'APPLIED NUTRITION', 'BSN', 'DENIS JAMES', 'DEXTER JACKSON', 'EXALT',
-  'INSANE LABZ', 'MHP', 'MI (MUSCLE IMPACT NUTRITION) 02 BRAND', 'NOW', 'NUTREX', 'NUTRAMARC', 'REDCON',
-  'RULE ONE', 'UNIVERSAL'
+  'ALPINO',
+  'AS-IT-IS',
+  'AVVATAR',
+  'AESTHETIC NUTRITION',
+  'BOLT',
+  'BPI',
+  'BEAST LIFE',
+  'DYMATIZE',
+  'FAST AND UP',
+  'GASPARI',
+  'GAT',
+  'GNC',
+  'GHOST',
+  'HEALTH FARM',
+  'INTERNATIONAL PROTEIN',
+  'ISOPURE',
+  'KAGED',
+  'KEVIN LEVRONE',
+  'LABRADA',
+  'MONSTER LAB',
+  'MUSCLE BLAZE',
+  'MUSCLETECH',
+  'MUTANT',
+  'MYFITNESS',
+  'MYFITNESS PEANUT BUTTER',
+  'NEUHERBS',
+  'NAKPRO',
+  'ONE SCIENCE',
+  'ON (OPTIMUM NUTRITION)',
+  'POLE NUTRITION',
+  'PROSUPPS',
+  'PINTOLA',
+  'RONNIE COLEMAN',
+  'RAW NUTRITION',
+  'RYSE',
+  'THE WHOLE TRUTH NUTRITION',
+  'WELLBEING',
+  'XTEND',
+  'YOGABAR',
+  'RANBDS',
+  'APPLIED NUTRITION',
+  'BSN',
+  'DENIS JAMES',
+  'DEXTER JACKSON',
+  'EXALT',
+  'INSANE LABZ',
+  'MHP',
+  'MI (MUSCLE IMPACT NUTRITION) 02 BRAND',
+  'NOW',
+  'NUTREX',
+  'NUTRAMARC',
+  'REDCON',
+  'RULE ONE',
+  'UNIVERSAL',
 ]
 
 // Categories from homeproduct.json
@@ -19,7 +66,7 @@ const categories = [
   { label: 'Ayurveda & Herbs', value: 'AYURVEDA & HERBS' },
   { label: 'Health Food & Drinks', value: 'HEALTH FOOD & DRINKS' },
   { label: 'Fitness', value: 'FITNESS' },
-  { label: 'Wellness', value: 'WELLNESS' }
+  { label: 'Wellness', value: 'WELLNESS' },
 ]
 
 // Subcategories from homeproduct.json
@@ -38,7 +85,7 @@ const subcategories = [
   { label: 'Gym Accessories', value: 'Gym Accessories' },
   { label: 'Fitness Trackers', value: 'Fitness Trackers' },
   { label: 'Skin Care', value: 'Skin Care' },
-  { label: 'Hair Care', value: 'Hair Care' }
+  { label: 'Hair Care', value: 'Hair Care' },
 ]
 
 export const Products: CollectionConfig = {
@@ -46,6 +93,7 @@ export const Products: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
   },
+
   access: {
     read: () => true, // Allow public read access
     create: () => true, // Allow public create access for seeding
@@ -61,7 +109,10 @@ export const Products: CollectionConfig = {
         description: 'Product name (e.g., Premium Whey Protein Isolate)',
       },
     },
-
+    ...(slugField({
+      category: 'Product',
+      size: '50%',
+    }) as Field[]),
     {
       name: 'image',
       type: 'text',
@@ -168,7 +219,10 @@ export const Products: CollectionConfig = {
       name: 'brand',
       type: 'select',
       required: true,
-      options: [...allBrands.map(brand => ({ label: brand, value: brand })), { label: 'Other (type below)', value: 'other' }],
+      options: [
+        ...allBrands.map((brand) => ({ label: brand, value: brand })),
+        { label: 'Other (type below)', value: 'other' },
+      ],
       admin: {
         description: 'Select brand or choose Other to type new one',
       },
